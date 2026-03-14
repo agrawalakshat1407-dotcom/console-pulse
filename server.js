@@ -1,6 +1,7 @@
+
 const express = require("express");
 const cors = require("cors");
-
+const fs = require("fs")
 const app = express();
 
 app.use(express.json());
@@ -13,10 +14,20 @@ next();
 });
 const PORT = 5000;
 
-const tasks = [];
+let tasks = []
+
+if(fs.existsSync("tasks.json")){
+tasks = JSON.parse(fs.readFileSync("tasks.json","utf8"))
+}
 
 const logs = [];
-const users = [];
+const users = [
+{
+username: "AkA",
+password: "1234",
+role: "admin"
+}
+]
 
 app.get("/", (req, res) => {
   res.send("CONSOLE Pulse backend is running");
@@ -27,11 +38,12 @@ app.get("/hello", (req, res) => {
 app.post("/tasks", (req, res) => {
   const newTask = {
     id: tasks.length + 1,
-    title: req.body.title,
+    title: req.body.task,
     status: "To Do"
   };
 
   tasks.push(newTask);
+  fs.writeFileSync("tasks.json", JSON.stringify(tasks,null,2))
 
   logs.push(`Task ${newTask.id} created at ${new Date().toLocaleString()}`);
 
@@ -45,6 +57,7 @@ app.get("/tasks", (req, res) => {
 app.put("/tasks/:id", (req, res) => {
   const taskId = parseInt(req.params.id);
   const newStatus = req.body.status;
+  
 
   const task = tasks.find(t => t.id === taskId);
 
@@ -53,10 +66,29 @@ app.put("/tasks/:id", (req, res) => {
   }
 
   task.status = newStatus;
+  fs.writeFileSync("tasks.json", JSON.stringify(tasks,null,2))
 
 logs.push(`Task ${task.id} moved to ${newStatus} at ${new Date().toLocaleString()}`);
 
   res.json(task);
+});
+app.delete("/tasks/:id", (req, res) => {
+
+const taskId = parseInt(req.params.id)
+
+
+const index = tasks.findIndex(t => t.id === taskId)
+
+if(index === -1){
+return res.status(404).send("Task not found")
+}
+
+tasks.splice(index,1)
+fs.writeFileSync("tasks.json", JSON.stringify(tasks,null,2))
+logs.push(`Task ${taskId} deleted at ${new Date().toLocaleString()}`)
+
+res.json({message:"Task deleted"})
+
 });
 app.get("/logs", (req, res) => {
   res.json(logs);
